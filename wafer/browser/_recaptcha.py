@@ -1,4 +1,9 @@
-"""reCAPTCHA v2 checkbox + image grid solver."""
+"""reCAPTCHA v2 + Enterprise checkbox + image grid solver.
+
+Handles both classic reCAPTCHA v2 (``/recaptcha/api2/*`` frames) and reCAPTCHA
+Enterprise (``/recaptcha/enterprise/*`` frames, e.g. AliExpress / Alibaba x5sec
+punish pages). Frame matching goes through :func:`_is_recaptcha_frame`.
+"""
 
 import logging
 import random
@@ -7,10 +12,23 @@ import time
 logger = logging.getLogger("wafer")
 
 
+def _is_recaptcha_frame(frame_url: str, kind: str) -> bool:
+    """Match a reCAPTCHA anchor/bframe frame for both v2 and Enterprise.
+
+    reCAPTCHA v2 serves its frames under ``/recaptcha/api2/`` while reCAPTCHA
+    Enterprise uses ``/recaptcha/enterprise/`` (e.g. AliExpress / Alibaba x5sec
+    punish pages embed Enterprise). ``kind`` is "anchor" or "bframe".
+    """
+    return (
+        f"/recaptcha/api2/{kind}" in frame_url
+        or f"/recaptcha/enterprise/{kind}" in frame_url
+    )
+
+
 def _find_bframe(page):
     """Find the reCAPTCHA bframe (challenge iframe)."""
     for frame in page.frames:
-        if "/recaptcha/api2/bframe" in frame.url:
+        if _is_recaptcha_frame(frame.url, "bframe"):
             return frame
     return None
 
@@ -104,7 +122,7 @@ def wait_for_recaptcha(solver, page, timeout_ms: int) -> bool:
                 for frame in page.frames:
                     is_anchor = (
                         "google.com/recaptcha" in frame.url
-                        and "/recaptcha/api2/anchor" in frame.url
+                        and _is_recaptcha_frame(frame.url, "anchor")
                     )
                     if is_anchor:
                         iframe_seen = True
