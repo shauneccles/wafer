@@ -364,7 +364,9 @@ def solve_drag(solver, page, timeout_ms: int) -> bool:
     # ── Mouse replay sequence ────────────────────────────────────
     # Skip idle — CAPTCHA popups have a solve timeout (~15s) and
     # idle wastes 2-3s.  Just position the cursor then path to handle.
-    viewport = page.viewport_size
+    viewport = page.viewport_size or page.evaluate(
+        "() => ({width: window.innerWidth, height: window.innerHeight})"
+    )
     idle_x = viewport["width"] * random.uniform(0.3, 0.7)
     idle_y = viewport["height"] * random.uniform(0.3, 0.5)
     page.mouse.move(idle_x, idle_y)
@@ -562,7 +564,9 @@ def _attempt_baxia_drag(solver, page, frame, max_attempts: int = 3) -> bool:
     Each attempt uses a different recording and waits for the widget
     to reset between retries.
     """
-    viewport = page.viewport_size
+    viewport = page.viewport_size or page.evaluate(
+        "() => ({width: window.innerWidth, height: window.innerHeight})"
+    )
     initial_url = page.url
 
     for attempt in range(max_attempts):
