@@ -544,6 +544,34 @@ class TestTMD:
         # On 403 it should fall through to generic_js if there's a script tag
         assert detect_challenge(200, {}, body) == ChallengeType.TMD
 
+    def test_tmd_recaptcha_punish_via_json_action(self):
+        """Escalated punish (action=captchaRecaptcha) classifies as reCAPTCHA.
+
+        AliExpress MTop returns 200 JSON whose data.url is a punish page with
+        an action=captchaRecaptcha param when x5sec escalates to reCAPTCHA.
+        """
+        body = (
+            '{"ret":["FAIL_SYS_USER_VALIDATE","RGV587_ERROR"],"data":{"url":'
+            '"https://acs.aliexpress.com/h5/x/1.0/_____tmd_____/punish'
+            '?x5secdata=ABC&x5step=2&action=captchaRecaptcha&pureCaptcha="}}'
+        )
+        assert detect_challenge(200, {}, body) == ChallengeType.RECAPTCHA
+
+    def test_tmd_recaptcha_punish_via_rendered_markers(self):
+        """A rendered punish page hosting a reCAPTCHA classifies as reCAPTCHA."""
+        body = (
+            '<html>/_____tmd_____/punish'
+            '<div class="g-recaptcha"></div>'
+            '<script src="https://www.google.com/recaptcha/api.js"></script>'
+            "</html>"
+        )
+        assert detect_challenge(200, {}, body) == ChallengeType.RECAPTCHA
+
+    def test_tmd_slider_punish_still_tmd(self):
+        """A punish page without reCAPTCHA markers stays TMD (Baxia slider)."""
+        body = '<html>/_____tmd_____/punish?x5secdata=ABC&x5step=1</html>'
+        assert detect_challenge(200, {}, body) == ChallengeType.TMD
+
 
 # ---------------------------------------------------------------------------
 # Amazon

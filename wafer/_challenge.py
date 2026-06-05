@@ -163,8 +163,20 @@ def detect_challenge(
         logger.info("Challenge detected: acw")
         return ChallengeType.ACW
 
-    # TMD (Alibaba) — punish page, status 200
+    # TMD (Alibaba) — punish page, status 200. The punish page (and the
+    # JSON `data.url` that references it) can present a Baxia slider OR an
+    # escalated reCAPTCHA (x5step=2, action=captchaRecaptcha). Distinguish
+    # them so the right solver runs; default to the slider (TMD).
     if status_code == 200 and "/_____tmd_____/punish" in body:
+        tmd_body_lower = body.lower()
+        if (
+            "google.com/recaptcha" in tmd_body_lower
+            or "g-recaptcha" in tmd_body_lower
+            or "action=captcharecaptcha" in tmd_body_lower
+            or "purecaptcha" in tmd_body_lower
+        ):
+            logger.info("Challenge detected: tmd/recaptcha")
+            return ChallengeType.RECAPTCHA
         logger.info("Challenge detected: tmd")
         return ChallengeType.TMD
 
